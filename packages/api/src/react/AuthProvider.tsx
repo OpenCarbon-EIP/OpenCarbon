@@ -105,7 +105,12 @@ export const AuthProvider = ({ baseUrl, storage, children }: AuthProviderProps) 
     const version = await storeSession(auth);
     try {
       if (input.role === 'COMPANY') {
-        await companyService.create(client, { company_name: input.company_name, company_size: input.company_size });
+        // Domaine email déjà enregistré par une entreprise : le signup a créé une adhésion en attente
+        // de validation. On ne crée pas d'entreprise concurrente.
+        const me = await authService.me(client);
+        if (!me.company_members?.length) {
+          await companyService.create(client, { company_name: input.company_name, company_size: input.company_size });
+        }
       }
     } finally {
       // Le compte existe déjà : la session s'ouvre même si la création d'entreprise échoue

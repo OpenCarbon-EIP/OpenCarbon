@@ -197,9 +197,14 @@ describe('AuthProvider', () => {
 
   it('inscrit une entreprise puis la crée via POST /companies avec le token reçu', async () => {
     routes['/auth/signup'] = () => Promise.resolve(envelope(authResponse(companyUser)));
-    routes['/companies'] = () =>
-      Promise.resolve(envelope({ company: companyMembership.company, member: companyMembership }));
-    routes['/users/me'] = () => Promise.resolve(envelope({ ...companyUser, company_members: [companyMembership] }));
+    // Avant POST /companies : aucune adhésion ; après : l'entreprise créée.
+    let created = false;
+    routes['/companies'] = () => {
+      created = true;
+      return Promise.resolve(envelope({ company: companyMembership.company, member: companyMembership }));
+    };
+    routes['/users/me'] = () =>
+      Promise.resolve(envelope({ ...companyUser, company_members: created ? [companyMembership] : [] }));
 
     const { result } = renderAuth();
     await waitFor(() => expect(result.current.status).toBe('guest'));
@@ -257,5 +262,21 @@ describe('AuthProvider', () => {
     expect(bodyOf('/auth/signup')).toMatchObject({ role: 'CONSULTANT', first_name: 'Ada' });
     expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).endsWith('/companies'))).toBe(false);
     expect(result.current.status).toBe('authenticated');
+  });
+
+  it("ne crée pas d'entreprise quand le domaine email rattache déjà l'utilisateur à une entreprise", async () => {
+    const pendingMembership = { ...companyMembership, role: 'MEMBER', status: 'PENDING_APPROVAL' } as const;
+    routes['/auth/signup'] = () => Promise.resolve(envelope(authResponse(companyUser)));
+    routes['/users/me'] = () => Promise.resolve(envelope({ ...companyUser, company_members: [pendingMembership] }));
+
+    const { result } = renderAuth();
+    await waitFor(() => expect(result.current.status).toBe('guest'));
+    await act(async () => {
+      await result.current.register(companyInput);
+    });
+
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).endsWith('/companies'))).toBe(false);
+    expect(result.current.status).toBe('authenticated');
+    await waitFor(() => expect(result.current.user?.company_members?.[0]?.status).toBe('PENDING_APPROVAL'));
   });
 });

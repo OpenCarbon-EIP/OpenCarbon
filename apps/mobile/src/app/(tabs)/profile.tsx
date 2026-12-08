@@ -13,7 +13,8 @@ export default function ProfileScreen() {
   const company = user ? activeCompany(user) : null;
   const displayName = user?.consultant?.first_name ?? company?.company_name ?? user?.email ?? 'Utilisateur';
   // company_members n'existe qu'une fois le profil complet chargé (/users/me) : pas d'alerte sur le profil minimal.
-  const missingCompany = user?.role === 'COMPANY' && user.company_members !== undefined && !company;
+  const pendingApproval = !company && user?.company_members?.some((member) => member.status === 'PENDING_APPROVAL');
+  const missingCompany = user?.role === 'COMPANY' && user.company_members !== undefined && !company && !pendingApproval;
 
   return (
     <ScreenContainer>
@@ -23,6 +24,11 @@ export default function ProfileScreen() {
         <Text style={{ color: theme.colors.tertiary, fontFamily: 'Poppins' }}>
           {user ? ROLE_LABELS[user.role] : null}
         </Text>
+        {pendingApproval ? (
+          <Text style={{ color: theme.colors.tertiary, fontFamily: 'Poppins' }}>
+            Adhésion à votre entreprise en attente de validation
+          </Text>
+        ) : null}
         {missingCompany ? (
           <Text style={{ color: theme.colors.danger, fontFamily: 'Poppins' }}>Aucune entreprise rattachée</Text>
         ) : null}

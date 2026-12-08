@@ -185,10 +185,12 @@ minimal, puis `/users/me` le complète en tâche de fond (`consultant`, `company
 
 **Inscription entreprise** : le backend ignore les champs entreprise au signup. `register` envoie donc
 `email` / `password` / `role` à `/auth/signup`, puis crée l'entreprise via `POST /companies` avec le token reçu
-(l'utilisateur en devient `ADMIN`). Si cette seconde étape échoue, la session s'ouvre quand même — le compte existe,
-une nouvelle inscription renverrait 409 — et le profil affiche « Aucune entreprise rattachée ». L'entreprise
-affichée se lit via `activeCompany(user)` : un utilisateur peut être membre de plusieurs entreprises (modèle
-`company_member`).
+(l'utilisateur en devient `ADMIN`). Exception : si `/users/me` montre déjà une adhésion, le domaine de l'email
+appartient à une entreprise existante et le signup a créé un membre `PENDING_APPROVAL`. Aucune entreprise n'est
+alors créée, et le profil indique l'adhésion en attente. Si la création d'entreprise échoue, la session s'ouvre
+quand même — le compte existe, une nouvelle inscription renverrait 409 — et le profil affiche « Aucune entreprise
+rattachée ». L'entreprise affichée se lit via `activeCompany(user)` : un utilisateur peut être membre de plusieurs
+entreprises (modèle `company_member`).
 
 `client` est exposé volontairement : les futures features (offres, messages) doivent réutiliser **cette** instance
 de `HttpClient`, pas en créer une autre — sinon elles perdent le refresh single-flight et le callback de logout.
