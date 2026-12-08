@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SafeUser } from '../schemas/user.schema';
+import { activeCompany, type SafeUser } from '../schemas/user.schema';
 import { InMemoryTokenStorage } from '../storage/token-storage';
 import { AuthProvider, useAuthContext } from './AuthProvider';
 
@@ -109,8 +109,9 @@ describe('AuthProvider', () => {
 
   it("ignore une hydratation périmée quand l'utilisateur se connecte entre-temps", async () => {
     await storeSession();
-    let resolveMe: (r: Response) => void = () => undefined;
-    routes['/users/me'] = () => new Promise<Response>((resolve) => (resolveMe = resolve));
+    // 1er appel : hydratation ; 2e : rafraîchissement du profil après login (laissé en attente).
+    const pendingMe: Array<(r: Response) => void> = [];
+    routes['/users/me'] = () => new Promise<Response>((resolve) => pendingMe.push(resolve));
     routes['/auth/refresh'] = () => Promise.resolve(json(401, { statusCode: 401 }));
     routes['/auth/login/email'] = () =>
       Promise.resolve(envelope({ access_token: 'login-access', refresh_token: 'login-refresh', user: loggedUser }));
@@ -125,7 +126,7 @@ describe('AuthProvider', () => {
 
     // L'ancienne hydratation se termine en échec après le login : elle ne doit rien écraser.
     await act(async () => {
-      resolveMe(json(500, { statusCode: 500 }));
+      pendingMe[0]?.(json(500, { statusCode: 500 }));
       await new Promise((r) => setTimeout(r, 0));
     });
 
@@ -155,5 +156,106 @@ describe('AuthProvider', () => {
 
     expect(result.current.status).toBe('guest');
     expect(result.current.user).toBeNull();
+  });
+
+  const authResponse = (user: SafeUser) => ({ access_token: 'new-access', refresh_token: 'new-refresh', user });
+  const bodyOf = (path: string) => {
+    const call = vi.mocked(fetch).mock.calls.find(([input]) => String(input).endsWith(path));
+    return call ? (JSON.parse(String(call[1]?.body)) as Record<string, unknown>) : undefined;
+  };
+  const companyInput = {
+    role: 'COMPANY',
+    email: 'company@opencarbon.dev',
+    password: 'Secret123!',
+    company_name: 'GreenCorp',
+    company_size: 12,
+  } as const;
+  const companyUser: SafeUser = { id: 'u3', email: companyInput.email, role: 'COMPANY' };
+  const companyMembership = {
+    id: 'm1',
+    id_company: 'c1',
+    id_user: companyUser.id,
+    role: 'ADMIN',
+    status: 'ACTIVE',
+    company: { id: 'c1', company_name: 'GreenCorp', company_size: 12 },
+  } as const;
+
+  it('complète le profil via /users/me après un login', async () => {
+    routes['/auth/login/email'] = () => Promise.resolve(envelope(authResponse(loggedUser)));
+    routes['/users/me'] = () => Promise.resolve(envelope({ ...loggedUser, company_members: [companyMembership] }));
+
+    const { result } = renderAuth();
+    await waitFor(() => expect(result.current.status).toBe('guest'));
+    await act(async () => {
+      await result.current.login({ email: loggedUser.email, password: 'Secret123!' });
+    });
+
+    await waitFor(() =>
+      expect(result.current.user && activeCompany(result.current.user)?.company_name).toBe('GreenCorp'),
+    );
+  });
+
+  it('inscrit une entreprise puis la crée via POST /companies avec le token reçu', async () => {
+    routes['/auth/signup'] = () => Promise.resolve(envelope(authResponse(companyUser)));
+    routes['/companies'] = () =>
+      Promise.resolve(envelope({ company: companyMembership.company, member: companyMembership }));
+    routes['/users/me'] = () => Promise.resolve(envelope({ ...companyUser, company_members: [companyMembership] }));
+
+    const { result } = renderAuth();
+    await waitFor(() => expect(result.current.status).toBe('guest'));
+    await act(async () => {
+      await result.current.register(companyInput);
+    });
+
+    expect(bodyOf('/auth/signup')).toEqual({
+      role: 'COMPANY',
+      email: companyInput.email,
+      password: companyInput.password,
+    });
+    expect(bodyOf('/companies')).toEqual({ company_name: 'GreenCorp', company_size: 12 });
+    const companiesCall = vi.mocked(fetch).mock.calls.find(([input]) => String(input).endsWith('/companies'));
+    expect(new Headers(companiesCall?.[1]?.headers).get('Authorization')).toBe('Bearer new-access');
+    expect(result.current.status).toBe('authenticated');
+    await waitFor(() =>
+      expect(result.current.user && activeCompany(result.current.user)?.company_name).toBe('GreenCorp'),
+    );
+  });
+
+  it("ouvre la session même si la création d'entreprise échoue", async () => {
+    routes['/auth/signup'] = () => Promise.resolve(envelope(authResponse(companyUser)));
+    routes['/companies'] = () => Promise.resolve(json(500, { statusCode: 500 }));
+    routes['/users/me'] = () => Promise.resolve(envelope(companyUser));
+
+    const { result } = renderAuth();
+    await waitFor(() => expect(result.current.status).toBe('guest'));
+    await act(async () => {
+      await expect(result.current.register(companyInput)).rejects.toThrow();
+    });
+
+    expect(result.current.status).toBe('authenticated');
+    expect(await storage.getAccessToken()).toBe('new-access');
+  });
+
+  it("n'appelle pas /companies pour un consultant", async () => {
+    const consultant: SafeUser = { id: 'u4', email: 'consultant@opencarbon.dev', role: 'CONSULTANT' };
+    routes['/auth/signup'] = () => Promise.resolve(envelope(authResponse(consultant)));
+    routes['/users/me'] = () => Promise.resolve(envelope(consultant));
+
+    const { result } = renderAuth();
+    await waitFor(() => expect(result.current.status).toBe('guest'));
+    await act(async () => {
+      await result.current.register({
+        role: 'CONSULTANT',
+        email: consultant.email,
+        password: 'Secret123!',
+        first_name: 'Ada',
+        last_name: 'Lovelace',
+        professional_title: 'Auditrice carbone',
+      });
+    });
+
+    expect(bodyOf('/auth/signup')).toMatchObject({ role: 'CONSULTANT', first_name: 'Ada' });
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).endsWith('/companies'))).toBe(false);
+    expect(result.current.status).toBe('authenticated');
   });
 });

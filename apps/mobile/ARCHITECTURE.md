@@ -180,6 +180,16 @@ voie pas l'écran de login clignoter le temps de la lecture asynchrone du Keycha
 L'hydratation est **versionnée** : un `login`, `register` ou `logout` lancé pendant qu'elle tourne la rend périmée, et
 son résultat est ignoré (il ne peut plus écraser la nouvelle session ni purger ses tokens).
 
+**Login / register** : la réponse d'auth ne contient que `{ id, email, role }`. La session s'ouvre avec ce profil
+minimal, puis `/users/me` le complète en tâche de fond (`consultant`, `company_members`).
+
+**Inscription entreprise** : le backend ignore les champs entreprise au signup. `register` envoie donc
+`email` / `password` / `role` à `/auth/signup`, puis crée l'entreprise via `POST /companies` avec le token reçu
+(l'utilisateur en devient `ADMIN`). Si cette seconde étape échoue, la session s'ouvre quand même — le compte existe,
+une nouvelle inscription renverrait 409 — et le profil affiche « Aucune entreprise rattachée ». L'entreprise
+affichée se lit via `activeCompany(user)` : un utilisateur peut être membre de plusieurs entreprises (modèle
+`company_member`).
+
 `client` est exposé volontairement : les futures features (offres, messages) doivent réutiliser **cette** instance
 de `HttpClient`, pas en créer une autre — sinon elles perdent le refresh single-flight et le callback de logout.
 
@@ -338,20 +348,21 @@ gratuite, c'est le compilateur qui l'exige.
 Le backend est maintenu par une autre partie de l'équipe. **On le consomme, on ne le modifie pas sans
 coordination.**
 
-| Méthode | Endpoint               | Gardé | Utilisé par                      |
-| ------- | ---------------------- | ----- | -------------------------------- |
-| POST    | `/auth/register/email` | non   | `authService.register`           |
-| POST    | `/auth/login/email`    | non   | `authService.login`              |
-| POST    | `/auth/refresh`        | oui   | `HttpClient.doRefresh` (interne) |
-| POST    | `/auth/logout`         | non   | `authService.logout`             |
-| GET     | `/users/me`            | oui   | `authService.me`, hydratation    |
+| Méthode | Endpoint            | Gardé | Utilisé par                                   |
+| ------- | ------------------- | ----- | --------------------------------------------- |
+| POST    | `/auth/signup`      | non   | `authService.register`                        |
+| POST    | `/auth/login/email` | non   | `authService.login`                           |
+| POST    | `/auth/refresh`     | oui   | `HttpClient.doRefresh` (interne)              |
+| POST    | `/auth/logout`      | non   | `authService.logout`                          |
+| GET     | `/users/me`         | oui   | `authService.me`, hydratation, après login    |
+| POST    | `/companies`        | oui   | `companyService.create` (inscription COMPANY) |
 
 Toutes les réponses sont enveloppées en `{ success, data, message }`, et les erreurs normalisées en
 `{ statusCode, message }` par le `HttpExceptionFilter`. Le déballage est centralisé dans `HttpClient.parse` — aucun
 appelant ne manipule l'enveloppe.
 
-> À noter : le POC Flutter tapait `/auth/login`. Les vrais endpoints sont suffixés `/email`. Le commentaire dans
-> `auth.service.ts` le rappelle explicitement pour éviter la régression.
+> À noter : le POC Flutter tapait `/auth/login` ; le vrai endpoint est `/auth/login/email`. L'inscription, elle, est
+> passée de `/auth/register/email` à `/auth/signup` (PR #16 backend). Le commentaire dans `auth.service.ts` le rappelle.
 
 ---
 

@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { ROLE_LABELS } from '@opencarbon/api';
+import { activeCompany, ROLE_LABELS } from '@opencarbon/api';
 import { useAuthContext, useLogout } from '@opencarbon/api/react';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { Button } from '@/components/Button';
@@ -10,7 +10,10 @@ export default function ProfileScreen() {
   const { user } = useAuthContext();
   const logout = useLogout();
 
-  const displayName = user?.consultant?.first_name ?? user?.company?.company_name ?? user?.email ?? 'Utilisateur';
+  const company = user ? activeCompany(user) : null;
+  const displayName = user?.consultant?.first_name ?? company?.company_name ?? user?.email ?? 'Utilisateur';
+  // company_members n'existe qu'une fois le profil complet chargé (/users/me) : pas d'alerte sur le profil minimal.
+  const missingCompany = user?.role === 'COMPANY' && user.company_members !== undefined && !company;
 
   return (
     <ScreenContainer>
@@ -20,6 +23,9 @@ export default function ProfileScreen() {
         <Text style={{ color: theme.colors.tertiary, fontFamily: 'Poppins' }}>
           {user ? ROLE_LABELS[user.role] : null}
         </Text>
+        {missingCompany ? (
+          <Text style={{ color: theme.colors.danger, fontFamily: 'Poppins' }}>Aucune entreprise rattachée</Text>
+        ) : null}
       </View>
       <View style={styles.spacer} />
       <Button label="Se déconnecter" variant="secondary" onPress={() => logout.mutate()} loading={logout.isPending} />

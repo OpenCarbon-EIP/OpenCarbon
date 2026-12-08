@@ -3,11 +3,20 @@ import { AuthResponseSchema, type AuthResponse, type LoginInput, type RegisterIn
 import { SafeUserSchema, type SafeUser } from '../schemas/user.schema';
 
 // Fonctions pures : elles prennent le HttpClient et tapent les endpoints RÉELS du backend
-// (attention : le POC Flutter utilisait /auth/login, obsolète — les vrais sont /email).
+// (attention : le POC Flutter utilisait /auth/login, obsolète — le vrai est /auth/login/email).
 
 export const authService = {
+  /**
+   * Crée le compte. Pour une entreprise, seuls email / mot de passe / rôle partent ici :
+   * le backend ignore les champs entreprise au signup, l'entreprise se crée ensuite
+   * via companyService.create (POST /companies).
+   */
   async register(http: HttpClient, input: RegisterInput): Promise<AuthResponse> {
-    const data = await http.post<unknown>('/auth/register/email', input, { auth: false });
+    const body =
+      input.role === 'COMPANY'
+        ? { role: input.role, email: input.email, password: input.password, description: input.description }
+        : input;
+    const data = await http.post<unknown>('/auth/signup', body, { auth: false });
     return AuthResponseSchema.parse(data);
   },
 
