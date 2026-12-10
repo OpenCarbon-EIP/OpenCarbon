@@ -8,3 +8,4 @@ export * from './http/errors';
 export * from './http/http-client';
 export * from './schemas';
 export { authService } from './services/auth.service';
+export { companyService, type CreateCompanyInput, type CreatedCompany } from './services/company.service';
