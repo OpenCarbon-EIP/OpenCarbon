@@ -44,6 +44,24 @@ Selon la cible, l'URL du backend local n'est pas la même :
 | Émulateur Android           | `http://10.0.2.2:3000`     |
 | Téléphone physique, Expo Go | `http://<IP-LAN-Mac>:3000` |
 
+## Suivi des erreurs (Sentry)
+
+Branché une seule fois, via [`@opencarbon/monitoring`](../../packages/monitoring/README.md) : `initMonitoring` et
+`withMonitoring` dans `src/app/_layout.tsx`, caches React Query monitorés dans `src/lib/queryClient.ts`. Un écran ou
+un composant n'appelle **jamais** Sentry (ESLint refuse tout import `@sentry/*` dans `src/`) ; pour signaler une erreur
+interceptée à la main, `reportError` de `@opencarbon/monitoring`. Les logs Sentry ne partent que par `log()` de la
+même façade (attributs simples, sans donnée personnelle) : `console.*` n'est jamais envoyé.
+
+- `EXPO_PUBLIC_SENTRY_DSN` (dans `.env`) : facultatif. Vide, rien n'est envoyé et l'app fonctionne normalement. Le
+  DSN n'est pas un secret ; l'auth token Sentry, lui, ne doit jamais être commité (il ne sert qu'à l'upload des
+  source maps, pas encore en place).
+- `EXPO_PUBLIC_APP_ENV` : `development` | `preview` | `production`. Par défaut `development` en dev, `production`
+  pour un build release.
+- Une erreur de rendu non gérée affiche `CrashScreen` (bouton « Réessayer »), avec ou sans DSN.
+- Ne remontent que les bugs : 5xx, config manquante, erreurs Zod, erreurs inconnues. Les 4xx et les coupures réseau
+  sont attendues et ne sont pas envoyées. Règles RGPD et détails : README du package et ADR-011.
+- Après avoir changé une variable `EXPO_PUBLIC_*`, relancer Metro avec `-c` : sa valeur est figée dans le bundle.
+
 ## Réinstallation propre — après un changement de version d'Expo SDK ou de React Native
 
 **`pnpm install` seul ne suffit pas.** pnpm conserve les variantes de peers déjà résolues : un

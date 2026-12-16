@@ -11,6 +11,9 @@
       "@assets/*": ["./assets/*"],
       "@opencarbon/api": ["../../packages/api/src/index.ts"],
       "@opencarbon/api/react": ["../../packages/api/src/react/index.ts"],
+      "@opencarbon/monitoring": ["../../packages/monitoring/src/index.ts"],
+      "@opencarbon/monitoring/react": ["../../packages/monitoring/src/react/index.ts"],
+      "@opencarbon/monitoring/expo": ["../../packages/monitoring/src/expo/index.ts"],
       "@opencarbon/tokens": ["../../packages/tokens/src/index.ts"]
     }
   },

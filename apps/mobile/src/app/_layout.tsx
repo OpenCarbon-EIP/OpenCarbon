@@ -6,16 +6,28 @@ import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@opencarbon/api/react';
+import { initMonitoring, withMonitoring } from '@opencarbon/monitoring/expo';
+import { MonitoringUserSync } from '@opencarbon/monitoring/react';
 import { useFonts, Anton_400Regular } from '@expo-google-fonts/anton';
 import { Poppins_400Regular, Poppins_600SemiBold } from '@expo-google-fonts/poppins';
+import { CrashScreen } from '@/components/CrashScreen';
 import { env } from '@/config/env';
 import { queryClient } from '@/lib/queryClient';
 import { secureStoreAdapter } from '@/storage/secure-store-adapter';
 import { useTheme } from '@/theme/useTheme';
 
+// Suivi d'erreurs : une seule initialisation, avant le premier rendu. Sans DSN, rien n'est envoyé.
+// Les en-têtes de traçage ne partent que vers notre API.
+initMonitoring({
+  dsn: env.sentryDsn,
+  environment: env.appEnv,
+  release: env.appVersion ? `opencarbon-mobile@${env.appVersion}` : undefined,
+  tracePropagationTargets: [env.apiBaseUrl],
+});
+
 void SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootLayout() {
   const scheme = useColorScheme();
   const theme = useTheme();
   // Thème du navigateur (fond des transitions, barre d'onglets) aligné sur nos tokens.
@@ -50,6 +62,7 @@ export default function RootLayout() {
       <ThemeProvider value={navigationTheme}>
         <QueryClientProvider client={queryClient}>
           <AuthProvider baseUrl={env.apiBaseUrl} storage={secureStoreAdapter}>
+            <MonitoringUserSync />
             <StatusBar style="auto" />
             <Slot />
           </AuthProvider>
@@ -58,3 +71,6 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+// Frontière d'erreur racine : une erreur de rendu non gérée affiche CrashScreen au lieu d'un écran blanc.
+export default withMonitoring(RootLayout, { fallback: CrashScreen });
