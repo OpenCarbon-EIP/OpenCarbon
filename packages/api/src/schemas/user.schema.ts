@@ -31,7 +31,6 @@ export type Consultant = z.infer<typeof ConsultantSchema>;
 export const CompanySchema = z
   .object({
     id: z.string(),
-    id_user: z.string(),
     company_name: z.string(),
     industry_sector: z.unknown().nullish(),
     company_size: z.number().nullish(),
@@ -41,13 +40,31 @@ export const CompanySchema = z
   .passthrough();
 export type Company = z.infer<typeof CompanySchema>;
 
+// Une entreprise peut avoir plusieurs membres (modèle company_member) : un utilisateur
+// COMPANY y est rattaché comme ADMIN (création) ou MEMBER (invitation, domaine email).
+export const CompanyMemberSchema = z
+  .object({
+    id: z.string(),
+    id_company: z.string(),
+    id_user: z.string(),
+    role: z.enum(['ADMIN', 'MEMBER']),
+    status: z.enum(['ACTIVE', 'PENDING_APPROVAL', 'REJECTED']),
+    company: CompanySchema.optional(),
+  })
+  .passthrough();
+export type CompanyMember = z.infer<typeof CompanyMemberSchema>;
+
 export const SafeUserSchema = z
   .object({
     id: z.string(),
     email: z.string().email(),
     role: RoleSchema,
     consultant: ConsultantSchema.nullish(),
-    company: CompanySchema.nullish(),
+    company_members: z.array(CompanyMemberSchema).optional(),
   })
   .passthrough();
 export type SafeUser = z.infer<typeof SafeUserSchema>;
+
+/** Entreprise dont l'utilisateur est membre actif (la première), ou null. */
+export const activeCompany = (user: SafeUser): Company | null =>
+  user.company_members?.find((member) => member.status === 'ACTIVE')?.company ?? null;

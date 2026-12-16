@@ -12,4 +12,10 @@ packages:
 # - blockExoticSubdeps : les dépendances transitives ne peuvent venir que du registre (pas de git/tarball).
 minimumReleaseAge: 10080
 trustPolicy: no-downgrade
+# Exclusion ciblée d'un faux positif : semver@6.3.1 (tiré par @babel/core) a été publié sans attestation de
+# provenance APRÈS des versions 7.x qui en avaient une. pnpm y voit un « trust downgrade » et bloque toute
+# résolution, donc tout ajout de dépendance au workspace. La règle reste active pour tous les autres paquets.
+# À retirer quand plus aucune dépendance ne tire semver 6.
+trustPolicyExclude:
+  - semver@6.3.1
 blockExoticSubdeps: true
