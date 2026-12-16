@@ -58,6 +58,19 @@ describe('RegisterForm', () => {
     });
   });
 
+  it("exige le nom de l'entreprise, avec un message en français", async () => {
+    const user = userEvent.setup();
+    await render(<RegisterForm />);
+
+    await user.press(screen.getByRole('button', { name: 'Entreprise' }));
+    await user.type(screen.getByLabelText('Email'), 'contact@acme.dev');
+    await user.type(screen.getByLabelText('Mot de passe'), 'Secret12!');
+    await user.press(submit());
+
+    expect(await screen.findByText("Nom de l'entreprise requis")).toBeOnTheScreen();
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
   it('inscrit une entreprise sans les champs consultant, taille convertie en nombre', async () => {
     const user = userEvent.setup();
     await render(<RegisterForm />);
