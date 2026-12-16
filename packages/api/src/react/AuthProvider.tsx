@@ -5,6 +5,7 @@ import { AuthFailure } from '../http/errors';
 import { HttpClient } from '../http/http-client';
 import type { TokenStorage } from '../storage/token-storage';
 import { authService } from '../services/auth.service';
+import { companyService } from '../services/company.service';
 import type { AuthResponse, LoginInput, RegisterInput } from '../schemas/auth.schema';
 import type { SafeUser } from '../schemas/user.schema';
 import { queryKeys } from './query-keys';
@@ -65,13 +66,57 @@ export const AuthProvider = ({ baseUrl, storage, children }: AuthProviderProps) 
     queryClient.removeQueries({ queryKey: queryKeys.me() });
   };
 
-  const applySession = async (auth: AuthResponse): Promise<AuthResponse> => {
+  /** Enregistre les tokens d'une nouvelle session ; renvoie sa version. */
+  const storeSession = async (auth: AuthResponse): Promise<number> => {
     sessionVersion.current += 1;
+    const version = sessionVersion.current;
     await storage.setAccessToken(auth.access_token);
     await storage.setRefreshToken(auth.refresh_token);
+    return version;
+  };
+
+  /**
+   * Ouvre la session avec l'utilisateur minimal de la réponse d'auth (id, email, rôle),
+   * puis le complète en tâche de fond via /users/me (consultant, entreprises).
+   */
+  const activateSession = (auth: AuthResponse, version: number) => {
     setUser(auth.user);
     setStatus('authenticated');
     queryClient.setQueryData(queryKeys.me(), auth.user);
+    void (async () => {
+      try {
+        const me = await authService.me(client);
+        if (version !== sessionVersion.current) return;
+        setUser(me);
+        queryClient.setQueryData(queryKeys.me(), me);
+      } catch {
+        // Profil minimal conservé ; une session invalide est déjà purgée par le client HTTP.
+      }
+    })();
+  };
+
+  const applySession = async (auth: AuthResponse): Promise<AuthResponse> => {
+    activateSession(auth, await storeSession(auth));
+    return auth;
+  };
+
+  const register = async (input: RegisterInput): Promise<AuthResponse> => {
+    const auth = await authService.register(client, input);
+    const version = await storeSession(auth);
+    try {
+      if (input.role === 'COMPANY') {
+        // Domaine email déjà enregistré par une entreprise : le signup a créé une adhésion en attente
+        // de validation. On ne crée pas d'entreprise concurrente.
+        const me = await authService.me(client);
+        if (!me.company_members?.length) {
+          await companyService.create(client, { company_name: input.company_name, company_size: input.company_size });
+        }
+      }
+    } finally {
+      // Le compte existe déjà : la session s'ouvre même si la création d'entreprise échoue
+      // (une nouvelle inscription renverrait 409). L'erreur remonte à l'appelant.
+      activateSession(auth, version);
+    }
     return auth;
   };
 
@@ -119,7 +164,7 @@ export const AuthProvider = ({ baseUrl, storage, children }: AuthProviderProps) 
       user,
       client,
       login: async (input) => applySession(await authService.login(client, input)),
-      register: async (input) => applySession(await authService.register(client, input)),
+      register,
       logout: async () => {
         sessionVersion.current += 1;
         const refresh = await storage.getRefreshToken();
@@ -132,7 +177,7 @@ export const AuthProvider = ({ baseUrl, storage, children }: AuthProviderProps) 
       },
       retry,
     }),
-    // applySession/resetSession sont stables via client/storage.
+    // applySession/register/resetSession sont stables via client/storage.
     [status, user, client, storage, retry],
   );
 
