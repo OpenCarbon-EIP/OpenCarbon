@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -46,14 +47,16 @@ export const RegisterForm = () => {
       <FormTextField control={control} name="password" label="Mot de passe" secureTextEntry />
       <PasswordRules password={password} />
 
+      {/* Les `key` forcent un remontage au changement de rôle : sans elles, React réutilise les champs à la même
+          position (Prénom → Nom de l'entreprise, Nom → Taille) et le nouveau champ hérite de l'ancienne valeur. */}
       {role === 'CONSULTANT' ? (
-        <>
+        <Fragment key="consultant">
           <FormTextField control={control} name="first_name" label="Prénom" />
           <FormTextField control={control} name="last_name" label="Nom" />
           <FormTextField control={control} name="professional_title" label="Titre professionnel" />
-        </>
+        </Fragment>
       ) : (
-        <>
+        <Fragment key="company">
           <FormTextField control={control} name="company_name" label="Nom de l'entreprise" />
           <FormTextField
             control={control}
@@ -62,7 +65,7 @@ export const RegisterForm = () => {
             keyboardType="number-pad"
             parse={parseCompanySize}
           />
-        </>
+        </Fragment>
       )}
 
       {register.isError ? <Text style={{ color: theme.colors.danger }}>{register.error.message}</Text> : null}

@@ -71,6 +71,27 @@ describe('RegisterForm', () => {
     expect(mutate).not.toHaveBeenCalled();
   });
 
+  it('inscrit une entreprise sans taille, sans reprendre les champs consultant déjà saisis', async () => {
+    const user = userEvent.setup();
+    await render(<RegisterForm />);
+
+    await user.type(screen.getByLabelText('Prénom'), 'Jeanne');
+    await user.press(screen.getByRole('button', { name: 'Entreprise' }));
+    expect(screen.getByLabelText("Nom de l'entreprise")).toHaveDisplayValue('');
+
+    await user.type(screen.getByLabelText('Email'), 'contact@acme.dev');
+    await user.type(screen.getByLabelText('Mot de passe'), 'Secret12!');
+    await user.type(screen.getByLabelText("Nom de l'entreprise"), 'Acme');
+    await user.press(submit());
+
+    expect(mutate).toHaveBeenCalledWith({
+      role: 'COMPANY',
+      email: 'contact@acme.dev',
+      password: 'Secret12!',
+      company_name: 'Acme',
+    });
+  });
+
   it('inscrit une entreprise sans les champs consultant, taille convertie en nombre', async () => {
     const user = userEvent.setup();
     await render(<RegisterForm />);

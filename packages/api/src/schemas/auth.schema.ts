@@ -44,7 +44,8 @@ const companyRegister = z.object({
   role: z.literal('COMPANY'),
   email: z.string().email('Email invalide'),
   password: PasswordSchema,
-  company_name: z.string().min(1, "Nom de l'entreprise requis"),
+  // required_error : un champ jamais saisi vaut `undefined` dans le formulaire ; sans lui, zod renvoie « Required ».
+  company_name: z.string({ required_error: "Nom de l'entreprise requis" }).min(1, "Nom de l'entreprise requis"),
   company_size: z.number().int().positive("Taille d'entreprise invalide").optional(),
   description: z.string().optional(),
 });
