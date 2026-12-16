@@ -1,8 +1,9 @@
-// Config Metro pour un monorepo pnpm (node_modules hoisté via .npmrc) + transformer SVG.
+// Config Metro pour un monorepo pnpm (node_modules hoisté via .npmrc) + transformer SVG + NativeWind v4.
 // watchFolders : Metro surveille la racine pour résoudre packages/*.
 // nodeModulesPaths : cherche dans le node_modules de l'app puis celui de la racine.
 // On garde la recherche hiérarchique active pour résoudre les deps transitives d'Expo.
 const { getDefaultConfig } = require('expo/metro-config');
+const { withNativeWind } = require('nativewind/metro');
 const path = require('path');
 
 const projectRoot = __dirname;
@@ -22,4 +23,4 @@ config.transformer.babelTransformerPath = require.resolve('react-native-svg-tran
 config.resolver.assetExts = config.resolver.assetExts.filter((ext) => ext !== 'svg');
 config.resolver.sourceExts = [...config.resolver.sourceExts, 'svg'];
 
-module.exports = config;
+module.exports = withNativeWind(config, { input: './src/global.css' });

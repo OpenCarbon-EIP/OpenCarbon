@@ -25,7 +25,9 @@
       "@opencarbon/api": ["packages/api/src/index.ts"],
       "@opencarbon/api/*": ["packages/api/src/*"],
       "@opencarbon/tokens": ["packages/tokens/src/index.ts"],
-      "@opencarbon/tokens/*": ["packages/tokens/src/*"]
+      "@opencarbon/tokens/*": ["packages/tokens/src/*"],
+      "@opencarbon/ui": ["packages/ui/src/index.ts"],
+      "@opencarbon/ui/*": ["packages/ui/src/*"]
     }
   }
 }

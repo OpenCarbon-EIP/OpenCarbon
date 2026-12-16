@@ -1,3 +1,4 @@
+import '../global.css';
 import { useEffect, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { DarkTheme, DefaultTheme, Slot, ThemeProvider } from 'expo-router';

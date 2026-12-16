@@ -3,6 +3,7 @@
   "compilerOptions": {
     "noEmit": true,
     "jsx": "react-jsx",
+    "jsxImportSource": "nativewind",
     "moduleResolution": "Bundler",
     "baseUrl": ".",
     "types": ["expo", "react", "react-native"],
@@ -11,8 +12,9 @@
       "@assets/*": ["./assets/*"],
       "@opencarbon/api": ["../../packages/api/src/index.ts"],
       "@opencarbon/api/react": ["../../packages/api/src/react/index.ts"],
-      "@opencarbon/tokens": ["../../packages/tokens/src/index.ts"]
+      "@opencarbon/tokens": ["../../packages/tokens/src/index.ts"],
+      "@opencarbon/ui": ["../../packages/ui/src/index.ts"]
     }
   },
-  "include": ["src", "app.config.ts", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": ["src", "app.config.ts", ".expo/types/**/*.ts", "expo-env.d.ts", "nativewind-env.d.ts"]
 }
