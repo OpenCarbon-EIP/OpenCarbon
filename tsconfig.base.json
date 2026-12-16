@@ -24,6 +24,8 @@
     "paths": {
       "@opencarbon/api": ["packages/api/src/index.ts"],
       "@opencarbon/api/*": ["packages/api/src/*"],
+      "@opencarbon/monitoring": ["packages/monitoring/src/index.ts"],
+      "@opencarbon/monitoring/*": ["packages/monitoring/src/*"],
       "@opencarbon/tokens": ["packages/tokens/src/index.ts"],
       "@opencarbon/tokens/*": ["packages/tokens/src/*"]
     }
