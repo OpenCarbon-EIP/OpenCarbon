@@ -1,12 +1,18 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { ROLE_LABELS } from '@opencarbon/api';
 import { useAuthContext, useLogout } from '@opencarbon/api/react';
+import { Avatar, Badge, Button } from '@opencarbon/ui';
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { Button } from '@/components/Button';
-import { useTheme } from '@/theme/useTheme';
+
+const getInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`;
+  }
+  return name.slice(0, 2);
+};
 
 export default function ProfileScreen() {
-  const theme = useTheme();
   const { user } = useAuthContext();
   const logout = useLogout();
 
@@ -14,21 +20,28 @@ export default function ProfileScreen() {
 
   return (
     <ScreenContainer>
-      <View style={styles.header}>
-        <Text style={[styles.name, { color: theme.colors.primary }]}>{displayName}</Text>
-        <Text style={{ color: theme.colors.onBackground, fontFamily: 'Poppins' }}>{user?.email}</Text>
-        <Text style={{ color: theme.colors.tertiary, fontFamily: 'Poppins' }}>
-          {user ? ROLE_LABELS[user.role] : null}
-        </Text>
+      <View className="flex-row items-center gap-3.5">
+        <Avatar
+          initials={getInitials(displayName)}
+          type={user?.role === 'COMPANY' ? 'company' : 'person'}
+          tone="mint"
+          size="lg"
+        />
+        <View className="flex-1 gap-1">
+          <Text className="font-sans text-[22px] font-bold text-neutral-900">{displayName}</Text>
+          <Text className="font-sans text-[14px] text-muted">{user?.email}</Text>
+          {user ? <Badge label={ROLE_LABELS[user.role]} tone="mintSoft" /> : null}
+        </View>
       </View>
-      <View style={styles.spacer} />
-      <Button label="Se déconnecter" variant="secondary" onPress={() => logout.mutate()} loading={logout.isPending} />
+      <View className="flex-1" />
+      <Button
+        label="Se déconnecter"
+        variant="secondary"
+        size="lg"
+        fullWidth
+        onPress={() => logout.mutate()}
+        loading={logout.isPending}
+      />
     </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  header: { gap: 4 },
-  name: { fontFamily: 'Anton', fontSize: 28 },
-  spacer: { flex: 1 },
-});

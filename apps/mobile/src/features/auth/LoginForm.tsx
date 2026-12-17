@@ -1,13 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useLogin } from '@opencarbon/api/react';
 import { LoginSchema } from '@opencarbon/api';
-import { Button } from '@/components/Button';
-import { TextField } from '@/components/TextField';
-import { useTheme } from '@/theme/useTheme';
+import { Button, Input } from '@opencarbon/ui';
 
 export const LoginForm = () => {
-  const theme = useTheme();
   const login = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,23 +21,20 @@ export const LoginForm = () => {
   };
 
   return (
-    <View style={styles.form}>
-      <TextField
+    <View className="gap-3">
+      <Input
         label="Email"
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
         keyboardType="email-address"
         autoComplete="email"
+        placeholder="prenom@entreprise.fr"
       />
-      <TextField label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry />
-      {fieldError ? <Text style={{ color: theme.colors.danger }}>{fieldError}</Text> : null}
-      {login.isError ? <Text style={{ color: theme.colors.danger }}>{login.error.message}</Text> : null}
-      <Button label="Se connecter" onPress={onSubmit} loading={login.isPending} />
+      <Input label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry placeholder="••••••••" />
+      {fieldError ? <Text className="font-sans text-[13px] text-danger-text">{fieldError}</Text> : null}
+      {login.isError ? <Text className="font-sans text-[13px] text-danger-text">{login.error.message}</Text> : null}
+      <Button label="Se connecter" variant="primary" size="lg" fullWidth onPress={onSubmit} loading={login.isPending} />
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  form: { gap: 12 },
-});

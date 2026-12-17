@@ -12,8 +12,7 @@
     "test": "echo \"(mobile) pas encore de tests\" && exit 0"
   },
   "dependencies": {
-    "@expo-google-fonts/anton": "^0.2.3",
-    "@expo-google-fonts/poppins": "^0.2.3",
+    "@expo-google-fonts/inter": "^0.2.3",
     "@expo/metro-runtime": "~56.0.21",
     "@opencarbon/api": "workspace:*",
     "@opencarbon/tokens": "workspace:*",

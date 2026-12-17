@@ -1,14 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useRegister } from '@opencarbon/api/react';
 import { RegisterSchema, type RegisterInput, type Role } from '@opencarbon/api';
-import { Button } from '@/components/Button';
-import { TextField } from '@/components/TextField';
-import { useTheme } from '@/theme/useTheme';
+import { Button, Input } from '@opencarbon/ui';
 import { RoleToggle } from './RoleToggle';
 
 export const RegisterForm = () => {
-  const theme = useTheme();
   const register = useRegister();
 
   const [role, setRole] = useState<Role>('CONSULTANT');
@@ -28,7 +25,14 @@ export const RegisterForm = () => {
     setFieldError(null);
     const payload: RegisterInput =
       role === 'CONSULTANT'
-        ? { role, email, password, first_name: firstName, last_name: lastName, professional_title: professionalTitle }
+        ? {
+            role,
+            email,
+            password,
+            first_name: firstName,
+            last_name: lastName,
+            professional_title: professionalTitle,
+          }
         : {
             role,
             email,
@@ -46,28 +50,29 @@ export const RegisterForm = () => {
   };
 
   return (
-    <View style={styles.form}>
+    <View className="gap-3">
       <RoleToggle value={role} onChange={setRole} />
-      <TextField
+      <Input
         label="Email"
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
         keyboardType="email-address"
         autoComplete="email"
+        placeholder="prenom@entreprise.fr"
       />
-      <TextField label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry />
+      <Input label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry placeholder="••••••••" />
 
       {role === 'CONSULTANT' ? (
         <>
-          <TextField label="Prénom" value={firstName} onChangeText={setFirstName} />
-          <TextField label="Nom" value={lastName} onChangeText={setLastName} />
-          <TextField label="Titre professionnel" value={professionalTitle} onChangeText={setProfessionalTitle} />
+          <Input label="Prénom" value={firstName} onChangeText={setFirstName} />
+          <Input label="Nom" value={lastName} onChangeText={setLastName} />
+          <Input label="Titre professionnel" value={professionalTitle} onChangeText={setProfessionalTitle} />
         </>
       ) : (
         <>
-          <TextField label="Nom de l'entreprise" value={companyName} onChangeText={setCompanyName} />
-          <TextField
+          <Input label="Nom de l'entreprise" value={companyName} onChangeText={setCompanyName} />
+          <Input
             label="Taille de l'entreprise (optionnel)"
             value={companySize}
             onChangeText={setCompanySize}
@@ -76,13 +81,18 @@ export const RegisterForm = () => {
         </>
       )}
 
-      {fieldError ? <Text style={{ color: theme.colors.danger }}>{fieldError}</Text> : null}
-      {register.isError ? <Text style={{ color: theme.colors.danger }}>{register.error.message}</Text> : null}
-      <Button label="Créer mon compte" onPress={onSubmit} loading={register.isPending} />
+      {fieldError ? <Text className="font-sans text-[13px] text-danger-text">{fieldError}</Text> : null}
+      {register.isError ? (
+        <Text className="font-sans text-[13px] text-danger-text">{register.error.message}</Text>
+      ) : null}
+      <Button
+        label="Créer mon compte"
+        variant="primary"
+        size="lg"
+        fullWidth
+        onPress={onSubmit}
+        loading={register.isPending}
+      />
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  form: { gap: 12 },
-});

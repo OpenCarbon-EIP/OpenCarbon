@@ -39,10 +39,7 @@ importers:
 
   apps/mobile:
     dependencies:
-      '@expo-google-fonts/anton':
-        specifier: ^0.2.3
-        version: 0.2.3
-      '@expo-google-fonts/poppins':
+      '@expo-google-fonts/inter':
         specifier: ^0.2.3
         version: 0.2.3
       '@expo/metro-runtime':
@@ -821,14 +818,11 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@expo-google-fonts/anton@0.2.3':
-    resolution: {integrity: sha512-hof38Sb+7XpsiZxTZ6J4n/2XOdNcZbFaQe+bRk5T3zKNYUKSxPBFyV/4LAC+nfxSjf1yyKtZcR/gPid/bpscQA==}
+  '@expo-google-fonts/inter@0.2.3':
+    resolution: {integrity: sha512-iHK9FI+dnE45X5c2Z5hSFwNH4zUWethizpbv3XUn0FIGw5jwvzriENz0a6wCdkI4/d+1QkurnHo5XHti7TbNJA==}
 
   '@expo-google-fonts/material-symbols@0.4.45':
     resolution: {integrity: sha512-D5gd/uFa7KfMJX9S11hvej4GpQnBl27oKiUgyIq3cLTPtyDOWBwRgmeePIdV6+PGcedlDkaCND2BnRgAkxzNaA==}
-
-  '@expo-google-fonts/poppins@0.2.3':
-    resolution: {integrity: sha512-PXkur1ZY/puy1PwVFYPJx8qiI3dtBzC2ig1bo53swCt7/sI7krCGYRO6hLBNp15M0kcNh2J4cCR9ZQyFxsving==}
 
   '@expo/cli@56.1.25':
     resolution: {integrity: sha512-5tBKSRoGWwGfQfA2IupoUf2WMcRYGAO1mCvjTIJ1u+ff3+f4uAJQxB5xdD6VjU8G3KHdLSDhsc7UL4uKIjwtSA==}
@@ -5552,11 +5546,9 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@expo-google-fonts/anton@0.2.3': {}
+  '@expo-google-fonts/inter@0.2.3': {}
 
   '@expo-google-fonts/material-symbols@0.4.45': {}
-
-  '@expo-google-fonts/poppins@0.2.3': {}
 
   '@expo/cli@56.1.25(@expo/dom-webview@56.0.6)(@expo/metro-runtime@56.0.21)(expo-constants@56.0.25)(expo-font@56.0.7)(expo-router@56.2.20)(expo@56.0.21)(react-dom@19.2.3(react@19.2.3))(react-native@0.85.3(@babel/core@7.29.7)(@react-native/metro-config@0.87.1(@babel/core@7.29.7))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)(typescript@5.9.3)':
     dependencies:

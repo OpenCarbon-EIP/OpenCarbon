@@ -1,19 +1,17 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RegisterForm } from '@/features/auth/RegisterForm';
-import { useTheme } from '@/theme/useTheme';
 
 export default function RegisterScreen() {
-  const theme = useTheme();
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={[styles.title, { color: theme.colors.primary }]}>Créer un compte</Text>
+    <SafeAreaView className="flex-1 bg-page">
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
+        <Text className="mb-2 font-sans text-[28px] font-bold tracking-tight text-brand">Créer un compte</Text>
         <RegisterForm />
-        <View style={styles.footer}>
-          <Text style={{ color: theme.colors.onBackground, fontFamily: 'Poppins' }}>Déjà inscrit ? </Text>
-          <Link href="/(auth)/login" style={{ color: theme.colors.primary, fontFamily: 'Poppins-SemiBold' }}>
+        <View className="mt-2 flex-row justify-center">
+          <Text className="font-sans text-[14px] text-neutral-800">Déjà inscrit ? </Text>
+          <Link href="/(auth)/login" className="font-sans text-[14px] font-semibold text-brand">
             Se connecter
           </Link>
         </View>
@@ -21,10 +19,3 @@ export default function RegisterScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  content: { padding: 16, gap: 16 },
-  title: { fontFamily: 'Anton', fontSize: 32, marginBottom: 8 },
-  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 8 },
-});
